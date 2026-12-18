@@ -217,21 +217,17 @@ FfxFloat32x3 FFX_SSSR_HierarchicalRaymarch(FfxFloat32x3 origin, FfxFloat32x3 dir
     return position;
 }
 
-FfxFloat32 FFX_SSSR_ValidateHit(FfxFloat32x3 hit, FfxFloat32x2 uv, FfxFloat32x3 world_space_ray_direction, FfxFloat32x2 screen_size, FfxFloat32 depth_buffer_thickness) {
+FfxFloat32 FFX_SSSR_ValidateHit(FfxFloat32x3 hit, FfxFloat32x2 uv, FfxFloat32x3 world_space_ray_direction, FfxFloat32x3 world_space_origin_normal, FfxFloat32x2 screen_size, FfxFloat32 depth_buffer_thickness) {
     // Reject hits outside the view frustum
     if ((hit.x < 0.0f) || (hit.y < 0.0f) || (hit.x > 1.0f) || (hit.y > 1.0f)) {
         return 0.0f;
     }
 
-    // Reject the hit if we didnt advance the ray significantly to avoid immediate self reflection
-    FfxFloat32x2 manhattan_dist = abs(hit.xy - uv);
-    if((manhattan_dist.x < (2.0f / screen_size.x)) && (manhattan_dist.y < (2.0f / screen_size.y)) ) {
-        return 0.0;
-    }
-
     // Don't lookup radiance from the background.
+    // Use the depth of the hit texel itself (mip 0). Mip 1 holds the closest depth of 2x2 texels, which is far off on surfaces seen at grazing angles,
+    // and rejects valid hits there in a 2x2 pattern
     FfxInt32x2 texel_coords = FfxInt32x2(screen_size * hit.xy);
-    FfxFloat32 surface_z = FFX_SSSR_LoadDepth(texel_coords / 2, 1);
+    FfxFloat32 surface_z = FFX_SSSR_LoadDepth(texel_coords, 0);
 #if FFX_SSSR_OPTION_INVERTED_DEPTH
     if (surface_z == 0.0) {
 #else
@@ -244,6 +240,14 @@ FfxFloat32 FFX_SSSR_ValidateHit(FfxFloat32x3 hit, FfxFloat32x2 uv, FfxFloat32x3 
     FfxFloat32x3 hit_normal = FFX_SSSR_LoadWorldSpaceNormal(texel_coords);
     if (dot(hit_normal, world_space_ray_direction) > 0) {
         return 0;
+    }
+
+    // Reject the hit if we didnt advance the ray significantly to avoid immediate self reflection.
+    // Only if the hit surface faces the same way as the origin. Otherwise, it's another surface touching the origin (like an object standing on a floor),
+    // and rejecting it shows the environment map along the contact
+    FfxFloat32x2 manhattan_dist = abs(hit.xy - uv);
+    if ((manhattan_dist.x < (2.0f / screen_size.x)) && (manhattan_dist.y < (2.0f / screen_size.y)) && (dot(hit_normal, world_space_origin_normal) > 0.9f)) {
+        return 0.0;
     }
 
     FfxFloat32x3 view_space_surface = FFX_SSSR_ScreenSpaceToViewSpace(FfxFloat32x3(hit.xy, surface_z));
@@ -307,7 +311,7 @@ void Intersect(FfxUInt32 group_index, FfxUInt32 group_id)
     FfxFloat32x3 world_space_hit      = ScreenSpaceToWorldSpace(hit);
     FfxFloat32x3 world_space_ray      = world_space_hit - world_space_origin.xyz;
 
-    FfxFloat32 confidence = valid_hit ? FFX_SSSR_ValidateHit(hit, uv, world_space_ray, screen_size, DepthBufferThickness()) : 0;
+    FfxFloat32 confidence = valid_hit ? FFX_SSSR_ValidateHit(hit, uv, world_space_ray, world_space_normal, screen_size, DepthBufferThickness()) : 0;
     FfxFloat32 world_ray_length = max(0, length(world_space_ray));
 
     FfxFloat32x3 reflection_radiance = FfxFloat32x3(0.0f, 0.0f, 0.0f);
