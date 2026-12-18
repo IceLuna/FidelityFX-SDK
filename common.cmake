@@ -132,6 +132,7 @@ endfunction()
 function(copyCommand list dest)
     foreach(fullFileName ${list})
         get_filename_component(file ${fullFileName} NAME)
+        set_property(SOURCE ${fullFileName} PROPERTY VS_TOOL_OVERRIDE)
         message("Generating custom command for ${fullFileName}")
         add_custom_command(
             OUTPUT   ${dest}/${file}

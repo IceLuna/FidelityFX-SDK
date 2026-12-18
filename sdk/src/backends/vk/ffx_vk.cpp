@@ -484,6 +484,8 @@ bool ffxIsSurfaceFormatSRGB(FfxSurfaceFormat fmt)
     case (FFX_SURFACE_FORMAT_R8G8_UINT):
     case (FFX_SURFACE_FORMAT_R32_FLOAT):
     case (FFX_SURFACE_FORMAT_R9G9B9E5_SHAREDEXP):
+    case (FFX_SURFACE_FORMAT_BC6H_UF16):
+    case (FFX_SURFACE_FORMAT_BC6H_SF16):
     case (FFX_SURFACE_FORMAT_UNKNOWN):
         return false;
     default:
@@ -582,6 +584,10 @@ VkFormat ffxGetVkFormatFromSurfaceFormat(FfxSurfaceFormat fmt)
         return VK_FORMAT_R32_SFLOAT;
     case(FFX_SURFACE_FORMAT_R9G9B9E5_SHAREDEXP):
         return VK_FORMAT_E5B9G9R9_UFLOAT_PACK32;
+    case(FFX_SURFACE_FORMAT_BC6H_UF16):
+        return VK_FORMAT_BC6H_UFLOAT_BLOCK;
+    case(FFX_SURFACE_FORMAT_BC6H_SF16):
+        return VK_FORMAT_BC6H_SFLOAT_BLOCK;
 
     default:
         FFX_ASSERT_MESSAGE(false, "Format not yet supported");
@@ -717,6 +723,10 @@ FfxSurfaceFormat ffxGetSurfaceFormatVK(VkFormat fmt)
         return FFX_SURFACE_FORMAT_R32_FLOAT;
     case VK_FORMAT_E5B9G9R9_UFLOAT_PACK32:
         return FFX_SURFACE_FORMAT_R9G9B9E5_SHAREDEXP;
+    case VK_FORMAT_BC6H_UFLOAT_BLOCK:
+        return FFX_SURFACE_FORMAT_BC6H_UF16;
+    case VK_FORMAT_BC6H_SFLOAT_BLOCK:
+        return FFX_SURFACE_FORMAT_BC6H_SF16;
     case VK_FORMAT_UNDEFINED:
         return FFX_SURFACE_FORMAT_UNKNOWN;
 
