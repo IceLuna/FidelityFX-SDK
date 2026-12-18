@@ -57,6 +57,7 @@ struct SSSRConstants
     uint32_t        mostDetailedMip;
     uint32_t        samplesPerQuad;
     uint32_t        temporalVarianceGuidedTracingEnabled;
+    uint32_t        infiniteMissRayLength;
 };
 
 // FfxSsssr2Context_Private

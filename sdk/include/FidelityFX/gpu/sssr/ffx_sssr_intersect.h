@@ -25,6 +25,7 @@
 #define M_PI                               3.14159265358979f
 #define FFX_SSSR_FLOAT_MAX                 3.402823466e+38
 #define FFX_SSSR_DEPTH_HIERARCHY_MAX_MIP   6
+#define FFX_SSSR_MISS_RAY_LENGTH           10000.0f // Ray length of rays that fall back to the environment map. Stored in the 16-bit float alpha of the radiance (max 65504)
 
 FfxFloat32x3 FFX_SSSR_ScreenSpaceToViewSpace(FfxFloat32x3 screen_space_position) {
     return InvProjectPosition(screen_space_position, InvProjection());
@@ -313,6 +314,13 @@ void Intersect(FfxUInt32 group_index, FfxUInt32 group_id)
 
     FfxFloat32 confidence = valid_hit ? FFX_SSSR_ValidateHit(hit, uv, world_space_ray, world_space_normal, screen_size, DepthBufferThickness()) : 0;
     FfxFloat32 world_ray_length = max(0, length(world_space_ray));
+
+    // The denoiser reprojects reflections by continuing the ray through the surface by its length.
+    // Rays that fall back to the environment map have no hit, their length is wherever the ray march stopped.
+    // Make them very far away like the environment map, so their reflections don't smear when the camera moves
+    if (InfiniteMissRayLength() && (confidence <= 0.0f)) {
+        world_ray_length = FFX_SSSR_MISS_RAY_LENGTH;
+    }
 
     FfxFloat32x3 reflection_radiance = FfxFloat32x3(0.0f, 0.0f, 0.0f);
     if (confidence > 0.0f) {

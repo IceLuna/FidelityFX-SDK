@@ -55,6 +55,7 @@
         FfxUInt32       mostDetailedMip;
         FfxUInt32       samplesPerQuad;
         FfxUInt32       temporalVarianceGuidedTracingEnabled;
+        FfxUInt32       infiniteMissRayLength;
     } cbSSSR;
 
 FfxFloat32Mat4 InvViewProjection()
@@ -259,6 +260,15 @@ FfxBoolean TemporalVarianceGuidedTracingEnabled()
 {
 #if defined SSSR_BIND_CB_SSSR
     return FfxBoolean(cbSSSR.temporalVarianceGuidedTracingEnabled);
+#else
+    return false;
+#endif
+}
+
+FfxBoolean InfiniteMissRayLength()
+{
+#if defined SSSR_BIND_CB_SSSR
+    return FfxBoolean(cbSSSR.infiniteMissRayLength);
 #else
     return false;
 #endif
