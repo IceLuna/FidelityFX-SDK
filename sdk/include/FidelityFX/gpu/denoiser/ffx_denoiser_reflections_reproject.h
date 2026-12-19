@@ -341,6 +341,7 @@ void FFX_DNSR_Reflections_Reproject(FfxInt32x2 dispatch_thread_id, FfxInt32x2 gr
 
     group_thread_id -= 4; // Center threads in FFX_GROUPSHARED memory
 
+    FFX_GROUP_MEMORY_BARRIER; // Other threads may still read their neighborhood from FFX_GROUPSHARED memory (with more than one wave per group)
     FFX_DNSR_Reflections_StoreInGroupSharedMemory(group_thread_id, FfxFloat16x4(radiance.xyz, weight));
     FFX_GROUP_MEMORY_BARRIER;
 
@@ -680,6 +681,7 @@ void FFX_DNSR_Reflections_Reproject(FfxInt32x2 dispatch_thread_id, FfxInt32x2 gr
 
     group_thread_id -= 4; // Center threads in FFX_GROUPSHARED memory
 
+    FFX_GROUP_MEMORY_BARRIER; // Other threads may still read their neighborhood from FFX_GROUPSHARED memory (with more than one wave per group)
     FFX_DNSR_Reflections_StoreInGroupSharedMemory(group_thread_id, FfxFloat32x4(radiance.xyz, weight));
     FFX_GROUP_MEMORY_BARRIER;
 
