@@ -756,6 +756,12 @@ static FfxErrorCode denoiserDispatchReflections(FfxDenoiserContext_Private* cont
     // Denoising
     scheduleIndirectReflectionsDispatch(context, &context->pipelineReprojectReflections, &context->uavResources[FFX_DENOISER_RESOURCE_IDENTIFIER_INDIRECT_ARGS], 12);
 
+    // The prefilter and temporal passes use this frame's sample count and average radiance, which the reprojection just wrote.
+    // The SRVs above are last frame's (the history of the reprojection). With them, the temporal pass blends pixels whose history
+    // the reprojection rejected (it stores black for them) with the weight of their old sample count, which leaves them black for a frame
+    context->srvResources[FFX_DENOISER_RESOURCE_IDENTIFIER_SAMPLE_COUNT]     = context->srvResources[sampleCountUavResourceIndex];
+    context->srvResources[FFX_DENOISER_RESOURCE_IDENTIFIER_AVERAGE_RADIANCE] = context->srvResources[averageRadianceUavResourceIndex];
+
     // Ping-Pong variance targets
     context->srvResources[FFX_DENOISER_RESOURCE_IDENTIFIER_VARIANCE] = context->srvResources[varianceBResourceIndex];
     context->uavResources[FFX_DENOISER_RESOURCE_IDENTIFIER_VARIANCE] = context->srvResources[varianceAResourceIndex];
