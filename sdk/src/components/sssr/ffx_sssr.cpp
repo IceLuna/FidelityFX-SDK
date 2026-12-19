@@ -674,6 +674,7 @@ static FfxErrorCode sssrDispatch(FfxSssrContext_Private* context, const FfxSssrD
     context->constants.samplesPerQuad                       = params->samplesPerQuad;
     context->constants.temporalVarianceGuidedTracingEnabled = params->temporalVarianceGuidedTracingEnabled ? 1 : 0;
     context->constants.infiniteMissRayLength                = params->infiniteMissRayLength ? 1 : 0;
+    context->constants.adaptiveDepthThickness               = params->adaptiveDepthThickness ? 1 : 0;
 
     // initialize constantBuffers data
     context->contextDescription.backendInterface.fpStageConstantBufferDataFunc(&context->contextDescription.backendInterface, &context->constants, sizeof(context->constants), &context->constantBuffers[FFX_SSSR_CONSTANTBUFFER_IDENTIFIER_SSSR]);

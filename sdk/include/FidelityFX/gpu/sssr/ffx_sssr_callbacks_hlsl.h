@@ -72,8 +72,9 @@
         FfxUInt32       samplesPerQuad;
         FfxUInt32       temporalVarianceGuidedTracingEnabled;
         FfxUInt32       infiniteMissRayLength;
+        FfxUInt32       adaptiveDepthThickness;
 
-       #define FFX_SSSR_CONSTANT_BUFFER_1_SIZE 111  // Number of 32-bit values. This must be kept in sync with the cbSSSR size.
+       #define FFX_SSSR_CONSTANT_BUFFER_1_SIZE 112  // Number of 32-bit values. This must be kept in sync with the cbSSSR size.
     };
 #else
     #define invViewProjection                           0
@@ -100,6 +101,7 @@
     #define samplesPerQuad                              0
     #define temporalVarianceGuidedTracingEnabled        0
     #define infiniteMissRayLength                       0
+    #define adaptiveDepthThickness                      0
 
     #define FFX_SSSR_CONSTANT_BUFFER_1_SIZE             0
 #endif
@@ -247,6 +249,11 @@ FfxBoolean TemporalVarianceGuidedTracingEnabled()
 FfxBoolean InfiniteMissRayLength()
 {
     return FfxBoolean(infiniteMissRayLength);
+}
+
+FfxBoolean AdaptiveDepthThickness()
+{
+    return FfxBoolean(adaptiveDepthThickness);
 }
 
 // SRVs

@@ -141,6 +141,7 @@ typedef struct FfxSssrDispatchDescription {
     uint32_t            samplesPerQuad;                         ///< The minimum number of rays per quad. Variance guided tracing can increase this up to a maximum of 4.
     uint32_t            temporalVarianceGuidedTracingEnabled;   ///< A boolean controlling whether a ray should be spawned on pixels where a temporal variance is detected or not.
     bool                infiniteMissRayLength;                  ///< A boolean controlling whether rays that fall back to the environment map are reprojected by the denoiser as infinitely far away (like the environment map), instead of as far as the ray march went.
+    bool                adaptiveDepthThickness;                 ///< A boolean controlling whether hits within the depth change of the hit texel itself are accepted, and depthBufferThickness only fades them out behind it. Avoids holes on surfaces seen at grazing angles with a small thickness. Otherwise, depthBufferThickness fades out all hits.
 } FfxSssrDispatchDescription;
 
 /// A structure encapsulating the FidelityFX Stochastic Screen Space Reflections context.

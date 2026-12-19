@@ -218,6 +218,42 @@ FfxFloat32x3 FFX_SSSR_HierarchicalRaymarch(FfxFloat32x3 origin, FfxFloat32x3 dir
     return position;
 }
 
+// Linear depth of a depth buffer texel. A huge value for the background and outside the screen, which aren't part of any surface
+FfxFloat32 FFX_SSSR_LoadLinearDepth(FfxInt32x2 texel_coords, FfxFloat32x2 screen_size) {
+    if ((texel_coords.x < 0) || (texel_coords.y < 0) || (texel_coords.x >= FfxInt32(screen_size.x)) || (texel_coords.y >= FfxInt32(screen_size.y))) {
+        return FFX_SSSR_FLOAT_MAX;
+    }
+    FfxFloat32 z = FFX_SSSR_LoadDepth(texel_coords, 0);
+#if FFX_SSSR_OPTION_INVERTED_DEPTH
+    if (z == 0.0) {
+#else
+    if (z == 1.0) {
+#endif
+        return FFX_SSSR_FLOAT_MAX;
+    }
+    FfxFloat32x2 uv = (FfxFloat32x2(texel_coords) + 0.5f) / screen_size;
+    return abs(FFX_SSSR_ScreenSpaceToViewSpace(FfxFloat32x3(uv, z)).z);
+}
+
+// How much the surface of a texel changes in depth (along the view ray) from one texel to the next. The depth buffer holds one depth per texel,
+// and the ray march stops on that depth inside a texel, unless the ray enters the texel already behind it: then it's up to this far behind, though it hits that surface.
+// Per axis, it takes the smaller difference to the two neighbors (the other one can be another surface, like the background behind an object's edge).
+// It's capped at the change of a surface seen at about 86 degrees from its normal (16 texel sizes): a texel without a neighbor on its surface
+// (an object 1 texel thin) would accept anything behind it
+FfxFloat32 FFX_SSSR_GetSurfaceDepthSpan(FfxInt32x2 texel_coords, FfxFloat32 surface_z, FfxFloat32x2 screen_size) {
+    const FfxFloat32x2 uv           = (FfxFloat32x2(texel_coords) + 0.5f) / screen_size;
+    const FfxFloat32x3 view_space   = FFX_SSSR_ScreenSpaceToViewSpace(FfxFloat32x3(uv, surface_z));
+    const FfxFloat32   linear_depth = abs(view_space.z);
+    const FfxFloat32   texel_size   = length(FFX_SSSR_ScreenSpaceToViewSpace(FfxFloat32x3(uv + FfxFloat32x2(1.0f / screen_size.x, 0.0f), surface_z)) - view_space);
+    const FfxFloat32   max_span     = 16.0f * texel_size;
+    const FfxFloat32   span_x       = min(min(abs(FFX_SSSR_LoadLinearDepth(texel_coords + FfxInt32x2(1, 0), screen_size) - linear_depth),
+                                              abs(FFX_SSSR_LoadLinearDepth(texel_coords - FfxInt32x2(1, 0), screen_size) - linear_depth)), max_span);
+    const FfxFloat32   span_y       = min(min(abs(FFX_SSSR_LoadLinearDepth(texel_coords + FfxInt32x2(0, 1), screen_size) - linear_depth),
+                                              abs(FFX_SSSR_LoadLinearDepth(texel_coords - FfxInt32x2(0, 1), screen_size) - linear_depth)), max_span);
+    // Both axes, as a ray can enter a texel diagonally. A linear depth difference is this much longer along the view ray
+    return min((span_x + span_y) * length(view_space) / linear_depth, max_span);
+}
+
 FfxFloat32 FFX_SSSR_ValidateHit(FfxFloat32x3 hit, FfxFloat32x2 uv, FfxFloat32x3 world_space_ray_direction, FfxFloat32x3 world_space_origin_normal, FfxFloat32x2 screen_size, FfxFloat32 depth_buffer_thickness) {
     // Reject hits outside the view frustum
     if ((hit.x < 0.0f) || (hit.y < 0.0f) || (hit.x > 1.0f) || (hit.y > 1.0f)) {
@@ -260,9 +296,10 @@ FfxFloat32 FFX_SSSR_ValidateHit(FfxFloat32x3 hit, FfxFloat32x2 uv, FfxFloat32x3 
     FfxFloat32x2 border = smoothstep(FfxFloat32x2(0.0f, 0.0f), fov, hit.xy) * (1 - smoothstep(FfxFloat32x2(1.0f, 1.0f) - fov, FfxFloat32x2(1.0f, 1.0f), hit.xy));
     FfxFloat32 vignette = border.x * border.y;
 
-    // We accept all hits that are within a reasonable minimum distance below the surface.
-    // Add constant in linear space to avoid growing of the reflections toward the reflected objects.
-    FfxFloat32 confidence = 1.0f - smoothstep(0.0f, depth_buffer_thickness, distance);
+    // We accept all hits that are within the depth span of the hit texel (if adaptive depth thickness is on, 0 otherwise): they hit its surface, wherever the ray entered the texel.
+    // Behind that, they fade out over the thickness (how thick surfaces are assumed to be). A constant in linear space avoids growing of the reflections toward the reflected objects.
+    FfxFloat32 span = AdaptiveDepthThickness() ? FFX_SSSR_GetSurfaceDepthSpan(texel_coords, surface_z, screen_size) : 0.0f;
+    FfxFloat32 confidence = 1.0f - smoothstep(span, span + max(depth_buffer_thickness, 1.0e-6f), distance);
     confidence *= confidence;
 
     return vignette * confidence;

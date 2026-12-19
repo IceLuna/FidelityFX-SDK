@@ -56,6 +56,7 @@
         FfxUInt32       samplesPerQuad;
         FfxUInt32       temporalVarianceGuidedTracingEnabled;
         FfxUInt32       infiniteMissRayLength;
+        FfxUInt32       adaptiveDepthThickness;
     } cbSSSR;
 
 FfxFloat32Mat4 InvViewProjection()
@@ -269,6 +270,15 @@ FfxBoolean InfiniteMissRayLength()
 {
 #if defined SSSR_BIND_CB_SSSR
     return FfxBoolean(cbSSSR.infiniteMissRayLength);
+#else
+    return false;
+#endif
+}
+
+FfxBoolean AdaptiveDepthThickness()
+{
+#if defined SSSR_BIND_CB_SSSR
+    return FfxBoolean(cbSSSR.adaptiveDepthThickness);
 #else
     return false;
 #endif
